@@ -46,6 +46,99 @@ class TrajectoryAnalysis(Node):
         return params, arc_length
 
 
+    #returns norm error function for data with normal parameterization 
+    def norm_errors(self, data1, param1, data2, param2):
+        #get vector-valued errors
+        vector_errors = self.vector_errors(data1, param1, data2, param2)
+
+        #calculate norm at each point
+        errors = np.linalg.norm(vector_errors, axis=0)
+
+        return errors
+
+
+    #returns vector-valued error function for data with normal parameterization 
+    def vector_errors(self, data1, param1, data2, param2):
+
+        #make data1 the longer dataset
+        if(data1.shape[1] < data2.shape[1]):
+            data_temp = data1
+            data1 = data2
+            data2 = data_temp
+
+        #init errors
+        errors = np.zeros(data1.shape)
+
+        #index for shorter set
+        index_d2 = 0
+
+        #iterate over entirety of data1
+        for index_d1 in range(0, data1.shape[1]):
+
+            #cut off stationary end points
+            if(index_d1 > 0 and param1[index_d1] == 1 and param1[index_d1-1] == 1):
+                errors = errors[:, 0:(index_d1-1)]
+                return errors
+
+            #current data1 point
+            data1_point = data1[:, index_d1]
+
+            #get 2 closest points in data2 (1 each side)
+            data1_param = param1[index_d1]
+            while(True):
+                #get parameters 
+                data2_param1 = param2[index_d2]
+                data2_param2 = param2[index_d2+1]
+
+                #stop when data1 param is between data2 params (inclusive)
+                if(data1_param >= data2_param1 and data1_param <= data2_param2):
+                    break
+
+                #else iterate data2 index
+                else:
+                    index_d2 += 1
+
+            #linearly interpolate point in data2
+            data2_loc_slope = (data2[:, index_d2+1] - data2[:, index_d2]) / (data2_param2 - data2_param1)
+            ds = data1_param - data2_param1
+            data2_interpolated_point = data2[:, index_d2] + (ds * data2_loc_slope)
+
+            #compute and store vector error
+            error = data1_point - data2_interpolated_point
+            errors[:, index_d1] = error[:]
+            pass
+
+        return errors
+
+
+    #stuffs relevant stats into stats object
+    def get_stats(self, data):
+
+        #calculate stats
+        mae = np.mean(np.abs(data), axis=0)
+        mean = np.mean(data, axis=0)
+        std = np.std(data, axis=0, ddof=0)
+        variance = std**2
+        minimum = np.min(data, axis=0)
+        maximum = np.max(data, axis=0)
+        pct95 = np.percentile(data, 95, axis=0)
+        iqr = np.percentile(data, 75, axis=0) - np.percentile(data, 25, axis=0)
+
+        #stuff object
+        stats = type("Stats", (), 
+            {
+                "mae": mae,
+                "mean": mean,
+                "std": std,
+                "variance": variance,
+                "min": minimum,
+                "max": maximum,
+                "pct95": pct95,
+                "iqr": iqr
+            }        
+        )
+
+        return stats
 
 
     #grab from data dir, not sure if needed
