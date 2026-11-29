@@ -6,7 +6,8 @@ from arm_interfaces.srv import RobotParameters
 from arm_interfaces.srv import Calibrate 
 from arm_interfaces.srv import Home
 from arm_interfaces.srv import GetTrajectory
-from arm_interfaces.srv import StartLogger
+from arm_interfaces.srv import Log
+from arm_interfaces.srv import DataAnalysis
 
 from arm_interfaces.msg import JointStates 
 
@@ -48,7 +49,11 @@ class LinearTrajectoryTest(Node):
         self.home_client = self.create_client(Home, "home")
 
         #Trajectory Logging
-        self.logging_client = self.create_client(StartLogger, "start_logger")
+        self.logging_client = self.create_client(Log, "start_logger")
+
+        #Trajectory Analysis
+        self.analysis_client = self.create_client(DataAnalysis, "trajectory_analysis")
+        self.last_trajectory_stats = None
 
         #Trajectory Generation + Execution
         self.traj_client = self.create_client(GetTrajectory, "get_trajectory")
@@ -100,10 +105,37 @@ class LinearTrajectoryTest(Node):
         self.calibrate_client.call_async(request)
         pass
 
+    #call log service
     def start_logger(self, trajectory):
-        request = StartLogger.Request()
+        request = Log.Request()
         request.trajectory = trajectory
-        self.logging_client.call_async(request)
+        log_future = self.logging_client.call_async(request)
+        log_future.add_done_callback(self.log_done_callback)
+        pass
+
+    #callback for when log node is done logging
+    def log_done_callback(self, future):
+        response = future.result()
+
+        #warn if returned without actually logging
+        if(not response.success):
+            self.get_logger.warn("Unable to log trajectory")
+            return
+
+        #get and reshape trajectory data, get rid of timestamps
+        trajectory_data = np.reshape(response.data.data, (-1, 4))[:, 0:3]
+
+        #call analysis service
+        request = DataAnalysis.Request()
+        request.data = trajectory_data.flatten().tolist()
+        analysis_future = self.analysis_client.call_async(request)
+        analysis_future.add_done_callback(self.analysis_callback)
+        pass
+
+    #grabs data analytics from service response
+    def analysis_callback(self, future):
+        response = future.result()
+        self.last_trajectory_stats = dict(zip(response.stat_names, response.stats))
         pass
 
 

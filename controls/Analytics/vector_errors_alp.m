@@ -5,6 +5,10 @@ function errors = vector_errors_alp(path1, param1, path2, param2)
         path_temp = path1;
         path1 = path2;
         path2 = path_temp;
+
+        param_temp = param1;
+        param1 = param2;
+        param2 = param_temp;
     end
 
     %init errors list to size of path with more samples 

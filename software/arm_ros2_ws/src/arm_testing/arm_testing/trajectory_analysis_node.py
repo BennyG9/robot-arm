@@ -5,6 +5,8 @@ from ament_index_python.packages import get_package_prefix
 from pathlib import Path
 import numpy as np
 
+from arm_interfaces.srv import DataAnalysis
+
 
 class TrajectoryAnalysis(Node):
 
@@ -16,11 +18,29 @@ class TrajectoryAnalysis(Node):
         self.DATA_DIR = WORKSPACE_ROOT / 'data' / 'trajectory_tests'
         self.DATA_DIR.mkdir(parents=True, exist_ok=True)
 
+        #trajectory analysis srv
+        self.analysis_srv = self.create_service(
+            DataAnalysis,
+            "trajectory_analysis",
+            self.trajectory_analysis_callback
+        )
 
         self.get_logger().info("Trajectory Analysis Initiated")
         pass
 
 
+    #service callback
+    def trajectory_analysis_callback(self, request, response):
+        #reshape data from service request (N, 3)
+        data = np.reshape(request.data.data, (-1, 3))
+
+        #get stats and pack into service response
+        stat_dict = self.get_stats(data)                                        #TODO: FIX
+        for stat_name, stat in stat_dict.items():
+            response.stat_names.append(stat_name)
+            response.stats.append(stat)
+
+        return response
 
 
     #generate normalized parameterization of data by arc length
@@ -28,12 +48,12 @@ class TrajectoryAnalysis(Node):
         data = np.array(data)
 
         #arc length accumulation
-        arc_length_acc = np.zeros((1, data.shape[1]))
+        arc_length_acc = np.zeros((data.shape[0],))
 
         #iterate through each point, starting w/ second
         for path_index in range(1, len(arc_length_acc)):
             #linear distance between current point and last point 
-            dX = np.linalg.norm(data[:,path_index] - data[:,path_index-1])
+            dX = np.linalg.norm(data[path_index, :] - data[path_index-1, :])
 
             #accumulate arc length
             arc_length_acc[path_index] = arc_length_acc[path_index-1] + dX
@@ -52,7 +72,7 @@ class TrajectoryAnalysis(Node):
         vector_errors = self.vector_errors(data1, param1, data2, param2)
 
         #calculate norm at each point
-        errors = np.linalg.norm(vector_errors, axis=0)
+        errors = np.linalg.norm(vector_errors, axis=1)
 
         return errors
 
@@ -61,10 +81,14 @@ class TrajectoryAnalysis(Node):
     def vector_errors(self, data1, param1, data2, param2):
 
         #make data1 the longer dataset
-        if(data1.shape[1] < data2.shape[1]):
+        if(data1.shape[0] < data2.shape[0]):
             data_temp = data1
             data1 = data2
             data2 = data_temp
+
+            param_temp = param1
+            param1 = param2
+            param2 = param_temp
 
         #init errors
         errors = np.zeros(data1.shape)
@@ -73,15 +97,15 @@ class TrajectoryAnalysis(Node):
         index_d2 = 0
 
         #iterate over entirety of data1
-        for index_d1 in range(0, data1.shape[1]):
+        for index_d1 in range(0, data1.shape[0]):
 
             #cut off stationary end points
             if(index_d1 > 0 and param1[index_d1] == 1 and param1[index_d1-1] == 1):
-                errors = errors[:, 0:(index_d1-1)]
+                errors = errors[0:(index_d1-1), :]
                 return errors
 
             #current data1 point
-            data1_point = data1[:, index_d1]
+            data1_point = data1[index_d1, :]
 
             #get 2 closest points in data2 (1 each side)
             data1_param = param1[index_d1]
@@ -99,13 +123,13 @@ class TrajectoryAnalysis(Node):
                     index_d2 += 1
 
             #linearly interpolate point in data2
-            data2_loc_slope = (data2[:, index_d2+1] - data2[:, index_d2]) / (data2_param2 - data2_param1)
+            data2_loc_slope = (data2[index_d2+1, :] - data2[index_d2, :]) / (data2_param2 - data2_param1)
             ds = data1_param - data2_param1
-            data2_interpolated_point = data2[:, index_d2] + (ds * data2_loc_slope)
+            data2_interpolated_point = data2[index_d2, :] + (ds * data2_loc_slope)
 
             #compute and store vector error
             error = data1_point - data2_interpolated_point
-            errors[:, index_d1] = error[:]
+            errors[index_d1, :] = error[:]
             pass
 
         return errors
@@ -121,22 +145,20 @@ class TrajectoryAnalysis(Node):
         variance = std**2
         minimum = np.min(data, axis=0)
         maximum = np.max(data, axis=0)
-        pct95 = np.percentile(data, 95, axis=0)
-        iqr = np.percentile(data, 75, axis=0) - np.percentile(data, 25, axis=0)
+        pct95 = np.percentile(np.abs(data), 95, axis=0)
+        iqr = np.percentile(np.abs(data), 75, axis=0) - np.percentile(np.abs(data), 25, axis=0)
 
-        #stuff object
-        stats = type("Stats", (), 
-            {
-                "mae": mae,
-                "mean": mean,
-                "std": std,
-                "variance": variance,
-                "min": minimum,
-                "max": maximum,
-                "pct95": pct95,
-                "iqr": iqr
-            }        
-        )
+        #stuff dict
+        stats = {
+            "mae": mae,
+            "mean": mean,
+            "std": std,
+            "variance": variance,
+            "min": minimum,
+            "max": maximum,
+            "pct95": pct95,
+            "iqr": iqr
+        }        
 
         return stats
 

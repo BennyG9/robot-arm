@@ -1,3 +1,4 @@
 JointTrajectory trajectory
 ---
 bool success
+Data data

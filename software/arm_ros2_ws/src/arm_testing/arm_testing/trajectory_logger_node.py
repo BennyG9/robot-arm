@@ -1,10 +1,11 @@
 import rclpy
 from rclpy.node import Node
 from ament_index_python.packages import get_package_prefix
+from rclpy.task import Future
 
 from arm_interfaces.msg import JointStates 
 from arm_interfaces.srv import RobotParameters 
-from arm_interfaces.srv import StartLogger
+from arm_interfaces.srv import Log
 
 from kinematics.forward_kinematics import forward_kinematics 
 
@@ -50,7 +51,7 @@ class TrajectoryLoggerNode(Node):
 
         #Logger Service
         self.logger_srv = self.create_service(
-            StartLogger,
+            Log,
             "start_logger",
             self.start_logger_callback
         )
@@ -58,6 +59,8 @@ class TrajectoryLoggerNode(Node):
         self.current_log = []
         self.planned_trajectory = None
         self.start_time = None
+
+        self.logging_future = None
 
         #Joint State Subscriber 
         self.joint_sub = self.create_subscription(JointStates, "joint_states", self.joint_states_callback, 10)
@@ -126,28 +129,29 @@ class TrajectoryLoggerNode(Node):
             future = self.save_thread.submit(self.log_trajectory, traj, log)
             future.add_done_callback(self.log_trajectory_callback)
 
-            #clean up 
-            self.current_log = []
-            self.planned_trajectory = None
-            self.start_time = None
+            self.logging_future.set_result(True)
+
         pass
 
 
     #service callback to initiate logger
-    def start_logger_callback(self, request, response):
+    async def start_logger_callback(self, request, response):
         #reject if already logging 
         if(self.logging_flag):
             self.get_logger().warn("Log Request Rejected")
             response.success = False
+            response.data.length = 0
+            response.data.data = []
             return response
         else:
             self.get_logger().info("Log Request Accepted")
-            response.success = True
 
         #init log
         self.current_log = []
         self.logging_flag = True
         self.start_time = time.monotonic()
+
+        self.logging_future = Future()
 
         #save planned trajectory 
         if(request.trajectory.length != 0):
@@ -158,6 +162,15 @@ class TrajectoryLoggerNode(Node):
             })
         else:
             self.planned_trajectory = None
+
+        #wait for end of trajectory
+        await self.logging_future
+
+        #return trajectory data and success
+        log = np.array(self.current_log)
+        response.success = True
+        response.data.data = log.flatten().tolist()
+        response.data.length = log.shape[0]
         return response 
 
 
