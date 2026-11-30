@@ -32,14 +32,34 @@ class TrajectoryAnalysis(Node):
     #service callback
     def trajectory_analysis_callback(self, request, response):
         #reshape data from service request (N, 3)
-        data = np.reshape(request.data.data, (-1, 3))
+        data1 = np.reshape(request.data.data1, (-1, 3))
+        data2 = np.reshape(request.data.data2, (-1, 3))
 
-        #get stats and pack into service response
-        stat_dict = self.get_stats(data)                                        #TODO: FIX
-        for stat_name, stat in stat_dict.items():
+        #get arc length parameterizations 
+        param1 = self.arc_length_param(data1)
+        param2 = self.arc_length_param(data2)
+
+        #get errors
+        vec_errors = self.vector_errors(data1, param1, data2, param2)
+        norm_errors = self.norm_errors(data1, param1, data2, param2, vector_errors=vec_errors)
+
+        #get vector and norm stats
+        vec_stats = self.get_stats(vec_errors)
+        norm_stats = self.get_stats(norm_errors)
+
+        #get norm stats and pack into service response
+        for stat_name, stat in norm_stats.items():
             response.stat_names.append(stat_name)
-            response.stats.append(stat)
+            response.norm_stats.append(stat)
+            pass
 
+        #get vector stats and pack into service response, match norm stats order
+        response.vector_stats = [None] * (len(response.stat_names) * 3)
+        for stat_name, vec_stat in vec_stats.items():
+            stat_index = response.stat_names.index(stat_name) * 3
+            response.vector_stats[(3*stat_index) : (3*stat_index)+3] = vec_stat[:]
+            pass
+        
         return response
 
 
@@ -67,9 +87,10 @@ class TrajectoryAnalysis(Node):
 
 
     #returns norm error function for data with normal parameterization 
-    def norm_errors(self, data1, param1, data2, param2):
+    def norm_errors(self, data1, param1, data2, param2, vector_errors=None):
         #get vector-valued errors
-        vector_errors = self.vector_errors(data1, param1, data2, param2)
+        if(vector_errors is None):
+            vector_errors = self.vector_errors(data1, param1, data2, param2)
 
         #calculate norm at each point
         errors = np.linalg.norm(vector_errors, axis=1)

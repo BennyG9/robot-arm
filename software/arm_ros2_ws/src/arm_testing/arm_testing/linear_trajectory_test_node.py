@@ -127,7 +127,8 @@ class LinearTrajectoryTest(Node):
 
         #call analysis service
         request = DataAnalysis.Request()
-        request.data = trajectory_data.flatten().tolist()
+        request.data1.data = trajectory_data.flatten().tolist()
+        request.data2.data = np.array(response.planned_trajectory.angles).flatten().tolist()
         analysis_future = self.analysis_client.call_async(request)
         analysis_future.add_done_callback(self.analysis_callback)
         pass
@@ -135,7 +136,21 @@ class LinearTrajectoryTest(Node):
     #grabs data analytics from service response
     def analysis_callback(self, future):
         response = future.result()
-        self.last_trajectory_stats = dict(zip(response.stat_names, response.stats))
+
+        vec_stats = {}
+        norm_stats = {}
+
+        #pull stats from analysis service response
+        for i in range(len(response.stat_names)):
+            norm_stats[response.stat_names[i]] = response.norm_stats[i]
+            vec_stats[response.stat_names[i]] = response.vector_stats[3*i : (3*i + 1)]
+            pass
+
+        #save stats
+        self.last_trajectory_stats = {
+            "norm_stats": norm_stats,
+            "vector_stats": vec_stats,
+        }
         pass
 
 

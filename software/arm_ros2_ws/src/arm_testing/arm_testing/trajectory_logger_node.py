@@ -171,6 +171,7 @@ class TrajectoryLoggerNode(Node):
         response.success = True
         response.data.data = log.flatten().tolist()
         response.data.length = log.shape[0]
+        response.planned_trajectory = request.trajectory
         return response 
 
 

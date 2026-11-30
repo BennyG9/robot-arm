@@ -2,3 +2,4 @@ JointTrajectory trajectory
 ---
 bool success
 Data data
+JointTrajectory planned_trajectory
