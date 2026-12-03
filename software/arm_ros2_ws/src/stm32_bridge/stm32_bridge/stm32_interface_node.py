@@ -3,6 +3,8 @@ from rclpy.node import Node
 
 from arm_interfaces.srv import Calibrate
 from arm_interfaces.srv import Home
+from arm_interfaces.srv import SetPID
+
 from arm_interfaces.msg import JointStates
 from arm_interfaces.msg import JointTargets
 
@@ -36,6 +38,11 @@ class STM32Bridge(Node):
             Home,
             "home",
             self.home_callback
+        )
+        self.pid_srv = self.create_service(
+            SetPID,
+            "set_pid",
+            self.set_pid_callback
         )
 
         #Communication loop
@@ -102,6 +109,18 @@ class STM32Bridge(Node):
     def joint_targets_callback(self, msg):
         self.protocol.write_packet("SET_POSITION", msg.base, msg.shoulder, msg.elbow)
         pass
+
+    def set_pid_callback(self, request, response):
+        joint_id = request.joint_id
+        Kp = request.Kp
+        Ki = request.Ki
+        Kd = request.Kd
+
+        self.protocol.write_packet("SET_PID", joint_id, Kp, Ki, Kd)
+        self.get_logger().info(f"PID {joint_id}: {Kp:7.2f}, {Ki:7.2f}, {Kd:7.2f}")
+
+        response.success = True
+        return response
 
     pass
 

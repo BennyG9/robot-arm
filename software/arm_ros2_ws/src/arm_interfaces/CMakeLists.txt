@@ -29,6 +29,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
     "srv/Log.srv"
     "srv/GetTrajectory.srv"
     "srv/DataAnalysis.srv"
+    "srv/SetPID.srv"
     "msg/Data.msg"
     "msg/JointStates.msg"
     "msg/JointTargets.msg"
