@@ -82,5 +82,9 @@ void Joint_Calibrate(Joint* joint){
 }
 
 
+void Joint_SetPIDGains(Joint* joint, float Kp, float Ki, float Kd){
+	PID_SetGains(joint->pid, Kp, Ki, Kd);
+}
+
 
 

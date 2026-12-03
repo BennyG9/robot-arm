@@ -146,8 +146,6 @@ int main(void)
 	  while(1);
   }
 
-  HAL_TIM_Base_Start_IT(&htim6);
-
   HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
   HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_2);
   HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_3);
@@ -191,6 +189,7 @@ int main(void)
   Serial_Init(&huart2);
   HAL_UART_Receive_IT(&huart2, &rx_byte, 1);
   SerialMonitor_Init();
+  HAL_TIM_Base_Start_IT(&htim6);
 
 
   while (1)
@@ -706,40 +705,64 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef* htim){
 
 		if(Protocol_ReadPacket(&packet) == HAL_OK){
 			switch((CommandID)packet.command){
-				case JOINT_STATE:
+				case JOINT_STATE: {
 					break;
+				}
 
-				case SET_POSITION:
+				case SET_POSITION: {
 					float positions[3];
 					int byte_index = 0;
 					for(int float_index = 0; float_index < 3; float_index++){
 						memcpy(&(positions[float_index]), &(packet.args[byte_index]), sizeof(float));
-						byte_index += 4;
+						byte_index += sizeof(float);
 					}
 					Joint_SetTargetAngle(&base_joint, positions[0]);
 					Joint_SetTargetAngle(&shoulder_joint, positions[1]);
 					Joint_SetTargetAngle(&elbow_joint, positions[2]);
 					HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);
 					break;
+				}
 
-				case CALIBRATE:
+				case CALIBRATE: {
 					joint_calibrate_flag = 1;
 					break;
+				}
 
-				case HOME:
+				case HOME: {
 					Joint_SetTargetAngle(&base_joint, 0.0f);
 					Joint_SetTargetAngle(&shoulder_joint, 0.0f);
 					Joint_SetTargetAngle(&elbow_joint, 0.0f);
 					break;
+				}
 
-				case SET_PID:
+				case SET_PID: {
+					uint8_t joint_id = packet.args[0];
+					float gains[3];
+					int byte_index = 1;
+					for(int float_index = 0; float_index < 3; float_index++){
+						memcpy(&(gains[float_index]), &(packet.args[byte_index]), sizeof(float));
+						byte_index += sizeof(float);
+					}
+					float Kp = gains[0];
+					float Ki = gains[1];
+					float Kd = gains[2];
+					if(joint_id == 0){
+						Joint_SetPIDGains(&base_joint, Kp, Ki, Kd);
+					}else if(joint_id == 1){
+						Joint_SetPIDGains(&shoulder_joint, Kp, Ki, Kd);
+					}else if(joint_id == 2){
+						Joint_SetPIDGains(&elbow_joint, Kp, Ki, Kd);
+					}
 					break;
+				}
 
-				case ESTOP:
+				case ESTOP: {
 					break;
+				}
 
-				case ERROR_MSG:
+				case ERROR_MSG: {
 					break;
+				}
 			}
 		}
 

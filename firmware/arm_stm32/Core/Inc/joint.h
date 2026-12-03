@@ -42,4 +42,6 @@ void Joint_Reset(Joint* joint);
 
 void Joint_Calibrate(Joint* joint);
 
+void Joint_SetPIDGains(Joint* joint, float Kp, float Ki, float Kd);
+
 #endif /* INC_JOINT_H_ */

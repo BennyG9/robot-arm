@@ -26,3 +26,12 @@ float PID_Compute(PID* pid, float target, float measurement){
 	return out;
 }
 
+
+void PID_SetGains(PID* pid, float Kp, float Ki, float Kd){
+	pid->Kp = Kp;
+	pid->Ki = Ki;
+	pid->Kd = Kd;
+
+	PID_Reset(pid);
+}
+

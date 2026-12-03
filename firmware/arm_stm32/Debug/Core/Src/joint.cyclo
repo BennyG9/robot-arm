@@ -5,3 +5,4 @@
 ../Core/Src/joint.c:46:6:Joint_Update	1
 ../Core/Src/joint.c:55:6:Joint_Reset	1
 ../Core/Src/joint.c:60:6:Joint_Calibrate	3
+../Core/Src/joint.c:85:6:Joint_SetPIDGains	1

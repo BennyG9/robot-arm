@@ -22,4 +22,6 @@ void PID_Reset(PID* pid);
 
 float PID_Compute(PID* pid, float target, float measurement);
 
+void PID_SetGains(PID* pid, float Kp, float Ki, float Kd);
+
 #endif /* INC_PID_H_ */
