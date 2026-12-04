@@ -1,2 +1,2 @@
 int64 length
-float64 data
+float64[] data

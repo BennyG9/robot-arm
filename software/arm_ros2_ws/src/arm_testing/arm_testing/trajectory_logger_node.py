@@ -2,6 +2,7 @@ import rclpy
 from rclpy.node import Node
 from ament_index_python.packages import get_package_prefix
 from rclpy.task import Future
+from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 
 from arm_interfaces.msg import JointStates 
 from arm_interfaces.srv import RobotParameters 
@@ -50,10 +51,12 @@ class TrajectoryLoggerNode(Node):
             self.parameters[parameter_data.names[i]] = float(parameter_data.parameters[i])
 
         #Logger Service
+        self.logger_callback_group = MutuallyExclusiveCallbackGroup()
         self.logger_srv = self.create_service(
             Log,
             "start_logger",
-            self.start_logger_callback
+            self.start_logger_callback,
+            callback_group=self.logger_callback_group
         )
         self.logging_flag = False
         self.current_log = []
@@ -168,8 +171,9 @@ class TrajectoryLoggerNode(Node):
 
         #return trajectory data and success
         log = np.array(self.current_log)
+        self.get_logger().info(f"{log}")
         response.success = True
-        response.data.data = log.flatten().tolist()
+        response.data.data = [float(x) for x in log.flatten().tolist()]
         response.data.length = log.shape[0]
         response.planned_trajectory = request.trajectory
         return response 

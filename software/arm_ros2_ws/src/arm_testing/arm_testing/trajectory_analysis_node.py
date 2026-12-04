@@ -4,6 +4,7 @@ from ament_index_python.packages import get_package_prefix
 
 from pathlib import Path
 import numpy as np
+from array import array
 
 from arm_interfaces.srv import DataAnalysis
 
@@ -32,12 +33,12 @@ class TrajectoryAnalysis(Node):
     #service callback
     def trajectory_analysis_callback(self, request, response):
         #reshape data from service request (N, 3)
-        data1 = np.reshape(request.data.data1, (-1, 3))
-        data2 = np.reshape(request.data.data2, (-1, 3))
+        data1 = np.reshape(request.data1.data, (-1, 3))
+        data2 = np.reshape(request.data2.data, (-1, 3))
 
         #get arc length parameterizations 
-        param1 = self.arc_length_param(data1)
-        param2 = self.arc_length_param(data2)
+        param1, arc_length1 = self.arc_length_param(data1)
+        param2, arc_length2 = self.arc_length_param(data2)
 
         #get errors
         vec_errors = self.vector_errors(data1, param1, data2, param2)
@@ -54,10 +55,10 @@ class TrajectoryAnalysis(Node):
             pass
 
         #get vector stats and pack into service response, match norm stats order
-        response.vector_stats = [None] * (len(response.stat_names) * 3)
+        response.vector_stats = [0.0] * (len(response.stat_names) * 3)
         for stat_name, vec_stat in vec_stats.items():
             stat_index = response.stat_names.index(stat_name) * 3
-            response.vector_stats[(3*stat_index) : (3*stat_index)+3] = vec_stat[:]
+            response.vector_stats[(stat_index) : (stat_index)+3] = array('d', vec_stat)
             pass
         
         return response
