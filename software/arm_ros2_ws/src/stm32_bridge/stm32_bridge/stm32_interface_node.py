@@ -112,9 +112,9 @@ class STM32Bridge(Node):
 
     def set_pid_callback(self, request, response):
         joint_id = request.joint_id
-        Kp = request.Kp
-        Ki = request.Ki
-        Kd = request.Kd
+        Kp = request.kp
+        Ki = request.ki
+        Kd = request.kd
 
         self.protocol.write_packet("SET_PID", joint_id, Kp, Ki, Kd)
         self.get_logger().info(f"PID {joint_id}: {Kp:7.2f}, {Ki:7.2f}, {Kd:7.2f}")

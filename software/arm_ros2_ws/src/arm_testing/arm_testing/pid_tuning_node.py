@@ -56,9 +56,9 @@ class PIDTuner(Node):
             request = SetPID.Request()
 
             request.joint_id = values["id"]
-            request.Kp = values["Kp"]
-            request.Ki = values["Ki"]
-            request.Kd = values["Kd"]
+            request.kp = values["Kp"]
+            request.ki = values["Ki"]
+            request.kd = values["Kd"]
 
             self.pid_client.call_async(request)
             pass

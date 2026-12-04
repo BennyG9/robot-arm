@@ -22,6 +22,8 @@ setup(
         'console_scripts': [
             "linear_trajectory_test_node = arm_testing.linear_trajectory_test_node:main",
             "trajectory_logger_node = arm_testing.trajectory_logger_node:main",
+            "pid_tuning_node = arm_testing.pid_tuning_node:main",
+            "trajectory_analysis_node = arm_testing.trajectory_analysis_node:main",
         ],
     },
 )

@@ -1,6 +1,6 @@
 int8 joint_id
-float32 Kp
-float32 Ki
-float32 Kd
+float32 kp
+float32 ki
+float32 kd
 ---
 bool success
