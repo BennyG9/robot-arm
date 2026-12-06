@@ -14,6 +14,7 @@ from arm_interfaces.msg import JointStates
 from arm_interfaces.action import FollowTrajectory 
 
 from kinematics.forward_kinematics import forward_kinematics 
+from trajectory.angles_to_path import angles_to_path
 
 import time
 import curses
@@ -125,12 +126,22 @@ class LinearTrajectoryTest(Node):
         #get and reshape trajectory data, get rid of timestamps
         trajectory_data = np.reshape(response.data.data, (-1, 4))[:, 0:3]
 
-        #call analysis service
+        #call analysis service for joint space data
         request = DataAnalysis.Request()
         request.data1.data = trajectory_data.flatten().tolist()
         request.data2.data = np.array(response.planned_trajectory.angles).flatten().tolist()
-        analysis_future = self.analysis_client.call_async(request)
-        analysis_future.add_done_callback(self.analysis_callback)
+        analysis_future1 = self.analysis_client.call_async(request)
+        analysis_future1.trajectory_space = "joint"
+        analysis_future1.add_done_callback(self.analysis_callback)
+
+        #call analysis service for cartesian space data
+        request = DataAnalysis.Request()
+        request.data1.data = angles_to_path(trajectory_data).flatten().tolist()
+        request.data2.data = angles_to_path(np.array(response.planned_trajectory.angles)).flatten().tolist()
+        analysis_future2 = self.analysis_client.call_async(request)
+        analysis_future2.trajectory_space = "cartesian"
+        analysis_future2.add_done_callback(self.analysis_callback)
+
         pass
 
     #grabs data analytics from service response
@@ -147,7 +158,7 @@ class LinearTrajectoryTest(Node):
             pass
 
         #save stats
-        self.last_trajectory_stats = {
+        self.last_trajectory_stats[future.trajectory_space + "_space"] = {
             "norm_stats": norm_stats,
             "vector_stats": vec_stats,
         }
@@ -339,6 +350,19 @@ class LinearTrajectoryTest(Node):
         stdscr.addstr(2, 0, f"Active Testing:   {self.testing_active}")
         stdscr.addstr(3, 0, f"Tests Left:       {self.tests_left}")
         stdscr.addstr(4, 0, f"Stable:           {self.stable}")
+
+        if(self.last_trajectory_stats is not None):
+            #get relevant stats 
+            joint_vec_mae = self.last_trajectory_stats["joint_space"]["vector_stats"]["mae"]
+            joint_vec_pct95 = self.last_trajectory_stats["joint_space"]["vector_stats"]["pct95"]
+            cart_norm_mae = self.last_trajectory_stats["cartesian_space"]["norm_stats"]["mae"]
+            cart_norm_pct95 = self.last_trajectory_stats["cartesian_space"]["norm_stats"]["pct95"]
+
+            stdscr.addstr(6, 0, f"JOINT mae:      {joint_vec_mae[0]:7.2f}, {joint_vec_mae[1]:7.2f}, {joint_vec_mae[2]:7.2f}")
+            stdscr.addstr(7, 0, f"JOINT 95pct:    {joint_vec_pct95[0]:7.2f}, {joint_vec_pct95[1]:7.2f}, {joint_vec_pct95[2]:7.2f}")
+            stdscr.addstr(8, 0, f"CART mae:       {cart_norm_mae:7.2f}")
+            stdscr.addstr(9, 0, f"CART 95pct:     {cart_norm_pct95:7.2f}")
+            pass
 
         stdscr.refresh()
         pass
