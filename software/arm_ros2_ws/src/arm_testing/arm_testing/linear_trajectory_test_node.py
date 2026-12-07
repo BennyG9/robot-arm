@@ -10,6 +10,7 @@ from arm_interfaces.srv import Log
 from arm_interfaces.srv import DataAnalysis
 
 from arm_interfaces.msg import JointStates 
+from arm_interfaces.msg import JointTargets
 
 from arm_interfaces.action import FollowTrajectory 
 
@@ -54,7 +55,7 @@ class LinearTrajectoryTest(Node):
 
         #Trajectory Analysis
         self.analysis_client = self.create_client(DataAnalysis, "trajectory_analysis")
-        self.last_trajectory_stats = None
+        self.last_trajectory_stats = {}
 
         #Trajectory Generation + Execution
         self.traj_client = self.create_client(GetTrajectory, "get_trajectory")
@@ -70,6 +71,9 @@ class LinearTrajectoryTest(Node):
         self.current_angles = [0., 0., 0.]
         self.last_zero_update = None
         self.stable = True
+
+        #Joint Targets publisher
+        self.joint_pub = self.create_publisher(JointTargets, 'joint_targets', 10)
 
         #Test Variables 
         self.max_tests = 10
@@ -90,10 +94,10 @@ class LinearTrajectoryTest(Node):
     #initialize variables and setup robot
     def startup(self):
         # calibrate
-        self.calibrate() 
+        #self.calibrate() 
 
         # home
-        self.home()                        #test whether delay needs to be added
+        #self.home()                        #test whether delay needs to be added
         pass
 
     def home(self):
@@ -104,6 +108,18 @@ class LinearTrajectoryTest(Node):
     def calibrate(self):
         request = Calibrate.Request()
         self.calibrate_client.call_async(request)
+        pass
+
+    def elbow_down_init(self):
+        #choose arbitrary starting point in elbow down configuration
+        elbow_down_angles = [0.0, 45.0, -90.0] 
+
+        #publish joint targets message
+        msg = JointTargets()
+        msg.base = elbow_down_angles[0]
+        msg.shoulder = elbow_down_angles[1]
+        msg.elbow = elbow_down_angles[2]
+        self.joint_pub.publish(msg)
         pass
 
     #call log service
@@ -154,7 +170,7 @@ class LinearTrajectoryTest(Node):
         #pull stats from analysis service response
         for i in range(len(response.stat_names)):
             norm_stats[response.stat_names[i]] = response.norm_stats[i]
-            vec_stats[response.stat_names[i]] = response.vector_stats[3*i : (3*i + 1)]
+            vec_stats[response.stat_names[i]] = response.vector_stats[3*i : 3*(i+1)]
             pass
 
         #save stats
@@ -325,6 +341,10 @@ class LinearTrajectoryTest(Node):
                 self.tests_left = self.max_tests
             self.testing_active = True
 
+        # put robot in elbow down configuration 
+        elif(key == ord('e')):
+            self.elbow_down_init()
+
         # change number of test trajectories 
         elif(key == ord(']')):
             if(self.num_tests < self.max_increment):
@@ -333,7 +353,7 @@ class LinearTrajectoryTest(Node):
             if(self.num_tests > 1):
                 self.num_tests -= 1
 
-        #homing and calibration
+        # homing and calibration
         elif((not self.testing_active) and key == ord('c')):
             self.calibrate()
         elif((not self.testing_active) and key == ord('h')):
@@ -345,13 +365,15 @@ class LinearTrajectoryTest(Node):
     def draw(self, stdscr):
         stdscr.clear()
 
+        #trajectory testing data
         stdscr.addstr(0, 0, "======== Linear Trajectory Test ========")
         stdscr.addstr(1, 0, f"Test Increment:   {self.num_tests}")
         stdscr.addstr(2, 0, f"Active Testing:   {self.testing_active}")
         stdscr.addstr(3, 0, f"Tests Left:       {self.tests_left}")
         stdscr.addstr(4, 0, f"Stable:           {self.stable}")
 
-        if(self.last_trajectory_stats is not None):
+        #statistics display
+        if("joint_space" in self.last_trajectory_stats and "cartesian_space" in self.last_trajectory_stats):
             #get relevant stats 
             joint_vec_mae = self.last_trajectory_stats["joint_space"]["vector_stats"]["mae"]
             joint_vec_pct95 = self.last_trajectory_stats["joint_space"]["vector_stats"]["pct95"]
@@ -363,6 +385,9 @@ class LinearTrajectoryTest(Node):
             stdscr.addstr(8, 0, f"CART mae:       {cart_norm_mae:7.2f}")
             stdscr.addstr(9, 0, f"CART 95pct:     {cart_norm_pct95:7.2f}")
             pass
+
+        #joint angle logging
+        stdscr.addstr(11, 0, f"ANGLES: {self.current_angles[0]:7.2f}, {self.current_angles[1]:7.2f}, {self.current_angles[2]:7.2f}")
 
         stdscr.refresh()
         pass
