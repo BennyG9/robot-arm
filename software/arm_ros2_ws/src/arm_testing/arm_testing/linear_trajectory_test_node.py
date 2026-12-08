@@ -141,19 +141,20 @@ class LinearTrajectoryTest(Node):
 
         #get and reshape trajectory data, get rid of timestamps
         trajectory_data = np.reshape(response.data.data, (-1, 4))[:, 0:3]
+        planned_data = np.degrees(np.array(response.planned_trajectory.angles).reshape(3, -1).T)
 
         #call analysis service for joint space data
         request = DataAnalysis.Request()
         request.data1.data = trajectory_data.flatten().tolist()
-        request.data2.data = np.array(response.planned_trajectory.angles).flatten().tolist()
+        request.data2.data = planned_data.flatten().tolist()
         analysis_future1 = self.analysis_client.call_async(request)
         analysis_future1.trajectory_space = "joint"
         analysis_future1.add_done_callback(self.analysis_callback)
 
         #call analysis service for cartesian space data
         request = DataAnalysis.Request()
-        request.data1.data = angles_to_path(trajectory_data).flatten().tolist()
-        request.data2.data = angles_to_path(np.array(response.planned_trajectory.angles)).flatten().tolist()
+        request.data1.data = angles_to_path(trajectory_data, self.parameters).flatten().tolist()
+        request.data2.data = angles_to_path(planned_data, self.parameters).flatten().tolist()
         analysis_future2 = self.analysis_client.call_async(request)
         analysis_future2.trajectory_space = "cartesian"
         analysis_future2.add_done_callback(self.analysis_callback)
