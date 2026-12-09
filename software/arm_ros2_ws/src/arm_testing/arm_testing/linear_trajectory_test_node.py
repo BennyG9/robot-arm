@@ -383,8 +383,8 @@ class LinearTrajectoryTest(Node):
 
             stdscr.addstr(6, 0, f"JOINT mae:      {joint_vec_mae[0]:7.2f}, {joint_vec_mae[1]:7.2f}, {joint_vec_mae[2]:7.2f}")
             stdscr.addstr(7, 0, f"JOINT 95pct:    {joint_vec_pct95[0]:7.2f}, {joint_vec_pct95[1]:7.2f}, {joint_vec_pct95[2]:7.2f}")
-            stdscr.addstr(8, 0, f"CART mae:       {cart_norm_mae:7.2f}")
-            stdscr.addstr(9, 0, f"CART 95pct:     {cart_norm_pct95:7.2f}")
+            stdscr.addstr(8, 0, f"CART mae:       {1000*cart_norm_mae:7.4f}")
+            stdscr.addstr(9, 0, f"CART 95pct:     {1000*cart_norm_pct95:7.4f}")
             pass
 
         #joint angle logging
