@@ -278,61 +278,113 @@ robot = load_robot();
 %% Data Analytics 
 
 %%% Single Test
+% data_dir_path = "../software/arm_ros2_ws/data/trajectory_tests/";
+% 
+% test_i = 26;
+% 
+% [planned_data, planned_time_param, executed_data, executed_timestamps] = get_trajectory_data(data_dir_path, test_i);
+% 
+% planned_fig = create_robot_figure();
+% planned_timestamps = param2stamps(planned_time_param);
+% plot_trajectory(planned_data, planned_timestamps, robot);
+% 
+% executed_fig = create_robot_figure();
+% plot_trajectory(executed_data, executed_timestamps, robot);
+% 
+% planned_data_cart = angles2path(planned_data, robot);
+% executed_data_cart = angles2path(executed_data, robot);
+% 
+% planned_param_joint = arc_length_parameterization(planned_data);
+% executed_param_joint = arc_length_parameterization(executed_data);
+% 
+% planned_param_cart = arc_length_parameterization(planned_data_cart);
+% executed_param_cart = arc_length_parameterization(executed_data_cart);
+% 
+% angular_vec_errors = vector_errors_alp(executed_data, executed_param_joint, planned_data, planned_param_joint);
+% cartesian_vec_errors = vector_errors_alp(executed_data_cart, executed_param_cart, planned_data_cart, planned_param_cart);
+% 
+% angular_norm_errors = norm_errors_alp(executed_data, executed_param_joint, planned_data, planned_param_joint);
+% cartesian_norm_errors = norm_errors_alp(executed_data_cart, executed_param_cart, planned_data_cart, planned_param_cart);
+% 
+% disp(rad2deg(angular_vec_errors));
+% disp(cartesian_norm_errors);
+% 
+% disp("MEAN:");
+% disp(rad2deg(row_MEAN(angular_vec_errors)));
+% disp(row_MEAN(cartesian_norm_errors));
+% 
+% disp("MAE:");
+% disp(rad2deg(row_MAE(angular_vec_errors)));
+% disp(row_MAE(cartesian_norm_errors));
+% 
+% disp(rad2deg(row_STD(angular_vec_errors)));
+% disp(row_STD(cartesian_norm_errors));
+% 
+% disp(rad2deg(row_MIN(angular_vec_errors)));
+% disp(row_MIN(cartesian_norm_errors));
+% 
+% disp(rad2deg(row_MAX(angular_vec_errors)));
+% disp(row_MAX(cartesian_norm_errors));
+% 
+% disp("95PCT:");
+% disp(rad2deg(row_PERCENTILE(abs(angular_vec_errors), 95)));
+% disp(row_PERCENTILE(abs(cartesian_norm_errors), 95));
+% 
+% disp(rad2deg(row_IQR(angular_vec_errors)));
+% disp(row_IQR(cartesian_norm_errors));
+
+%%% Cumulative Stats
 data_dir_path = "../software/arm_ros2_ws/data/trajectory_tests/";
 
-test_i = 1;
+starting_test = 56;
 
-[planned_data, planned_time_param, executed_data, executed_timestamps] = get_trajectory_data(data_dir_path, test_i);
+metadata = jsondecode(fileread(data_dir_path + "metadata.json"));
+num_tests = metadata.logged_tests;
 
-planned_fig = create_robot_figure();
-planned_timestamps = param2stamps(planned_time_param);
-plot_trajectory(planned_data, planned_timestamps, robot);
+all_joint_mean = zeros(3, num_tests);
+all_joint_mae = zeros(3, num_tests);
+all_joint_95pct = zeros(3, num_tests);
 
-executed_fig = create_robot_figure();
-plot_trajectory(executed_data, executed_timestamps, robot);
+for test_i = starting_test : num_tests
 
-planned_data_cart = angles2path(planned_data, robot);
-executed_data_cart = angles2path(executed_data, robot);
+    [planned_data, planned_time_param, executed_data, executed_timestamps] = get_trajectory_data(data_dir_path, test_i);
 
-planned_param_joint = arc_length_parameterization(planned_data);
-executed_param_joint = arc_length_parameterization(executed_data);
+    planned_data_cart = angles2path(planned_data, robot);
+    executed_data_cart = angles2path(executed_data, robot);
 
-
-planned_param_cart = arc_length_parameterization(planned_data_cart);
-executed_param_cart = arc_length_parameterization(executed_data_cart);
-
-angular_vec_errors = vector_errors_alp(executed_data, executed_param_joint, planned_data, planned_param_joint);
-cartesian_vec_errors = vector_errors_alp(executed_data_cart, executed_param_cart, planned_data_cart, planned_param_cart);
-
-angular_norm_errors = norm_errors_alp(executed_data, executed_param_joint, planned_data, planned_param_joint);
-cartesian_norm_errors = norm_errors_alp(executed_data_cart, executed_param_cart, planned_data_cart, planned_param_cart);
-
-%disp(rad2deg(angular_vec_errors));
-%disp(cartesian_norm_errors);
-
-%disp(rad2deg(row_MEAN(angular_vec_errors)));
-%disp(row_MEAN(cartesian_norm_errors));
-
-%disp(rad2deg(row_MAE(angular_vec_errors)));
-%disp(row_MAE(cartesian_norm_errors));
-
-%disp(rad2deg(row_STD(angular_vec_errors)));
-%disp(row_STD(cartesian_norm_errors));
-
-%disp(rad2deg(row_MIN(angular_vec_errors)));
-%disp(row_MIN(cartesian_norm_errors));
-
-%disp(rad2deg(row_MAX(angular_vec_errors)));
-%disp(row_MAX(cartesian_norm_errors));
-
-%disp(rad2deg(row_PERCENTILE(angular_vec_errors, 95)));
-%disp(row_PERCENTILE(cartesian_norm_errors, 95));
-
-%disp(rad2deg(row_IQR(angular_vec_errors)));
-%disp(row_IQR(cartesian_norm_errors));
+    planned_param_joint = arc_length_parameterization(planned_data);
+    executed_param_joint = arc_length_parameterization(executed_data);
+    
+    planned_param_cart = arc_length_parameterization(planned_data_cart);
+    executed_param_cart = arc_length_parameterization(executed_data_cart);
+    
+    angular_vec_errors = vector_errors_alp(executed_data, executed_param_joint, planned_data, planned_param_joint);
+    cartesian_vec_errors = vector_errors_alp(executed_data_cart, executed_param_cart, planned_data_cart, planned_param_cart);
+    
+    angular_norm_errors = norm_errors_alp(executed_data, executed_param_joint, planned_data, planned_param_joint);
+    cartesian_norm_errors = norm_errors_alp(executed_data_cart, executed_param_cart, planned_data_cart, planned_param_cart);
 
 
+    joint_mean = rad2deg(row_MEAN(angular_vec_errors));
+    joint_mae = rad2deg(row_MAE(angular_vec_errors));
+    joint_95pct = rad2deg(row_PERCENTILE(abs(angular_vec_errors), 95));
 
+    all_joint_mean(:, test_i) = joint_mean(:);
+    all_joint_mae(:, test_i) = joint_mae(:);
+    all_joint_95pct(:, test_i) = joint_95pct(:);
+end
 
+%disp("Avg. MEAN: ")
+%disp(mean(all_joint_mean, 2));
 
+disp("Avg. MAE: ")
+disp(mean(all_joint_mae, 2));
 
+disp("Max MAE: ");
+disp(max(all_joint_mae,[],  2));
+
+disp("Avg. 95%: ")
+disp(mean(all_joint_95pct, 2));
+
+disp("Max 95%: ");
+disp(max(all_joint_95pct, [], 2));
