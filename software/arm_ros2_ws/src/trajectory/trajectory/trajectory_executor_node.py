@@ -105,7 +105,7 @@ class TrajectoryExecutorNode(Node):
         msg.base, msg.shoulder, msg.elbow = current_angles[0], current_angles[1], current_angles[2]
         self.joint_pub.publish(msg)
         
-        self.get_logger().info("First Point Executed")
+        #self.get_logger().info("First Point Executed")
 
         self.active = True
         pass

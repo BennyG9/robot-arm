@@ -377,14 +377,16 @@ class LinearTrajectoryTest(Node):
         if("joint_space" in self.last_trajectory_stats and "cartesian_space" in self.last_trajectory_stats):
             #get relevant stats 
             joint_vec_mae = self.last_trajectory_stats["joint_space"]["vector_stats"]["mae"]
+            joint_vec_mean = self.last_trajectory_stats["joint_space"]["vector_stats"]["mean"]
             joint_vec_pct95 = self.last_trajectory_stats["joint_space"]["vector_stats"]["pct95"]
             cart_norm_mae = self.last_trajectory_stats["cartesian_space"]["norm_stats"]["mae"]
             cart_norm_pct95 = self.last_trajectory_stats["cartesian_space"]["norm_stats"]["pct95"]
 
             stdscr.addstr(6, 0, f"JOINT mae:      {joint_vec_mae[0]:7.2f}, {joint_vec_mae[1]:7.2f}, {joint_vec_mae[2]:7.2f}")
-            stdscr.addstr(7, 0, f"JOINT 95pct:    {joint_vec_pct95[0]:7.2f}, {joint_vec_pct95[1]:7.2f}, {joint_vec_pct95[2]:7.2f}")
-            stdscr.addstr(8, 0, f"CART mae:       {1000*cart_norm_mae:7.4f}")
-            stdscr.addstr(9, 0, f"CART 95pct:     {1000*cart_norm_pct95:7.4f}")
+            stdscr.addstr(7, 0, f"JOINT mean:     {joint_vec_mean[0]:7.2f}, {joint_vec_mean[1]:7.2f}, {joint_vec_mean[2]:7.2f}")
+            stdscr.addstr(8, 0, f"JOINT 95pct:    {joint_vec_pct95[0]:7.2f}, {joint_vec_pct95[1]:7.2f}, {joint_vec_pct95[2]:7.2f}")
+            stdscr.addstr(9, 0, f"CART mae:       {1000*cart_norm_mae:7.4f}")
+            stdscr.addstr(10, 0, f"CART 95pct:     {1000*cart_norm_pct95:7.4f}")
             pass
 
         #joint angle logging
