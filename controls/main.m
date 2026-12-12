@@ -280,7 +280,7 @@ robot = load_robot();
 %%% Single Test
 % data_dir_path = "../software/arm_ros2_ws/data/trajectory_tests/";
 % 
-% test_i = 26;
+% test_i = 15;
 % 
 % [planned_data, planned_time_param, executed_data, executed_timestamps] = get_trajectory_data(data_dir_path, test_i);
 % 
@@ -306,8 +306,8 @@ robot = load_robot();
 % angular_norm_errors = norm_errors_alp(executed_data, executed_param_joint, planned_data, planned_param_joint);
 % cartesian_norm_errors = norm_errors_alp(executed_data_cart, executed_param_cart, planned_data_cart, planned_param_cart);
 % 
-% disp(rad2deg(angular_vec_errors));
-% disp(cartesian_norm_errors);
+% %disp(rad2deg(angular_vec_errors));
+% %disp(cartesian_norm_errors);
 % 
 % disp("MEAN:");
 % disp(rad2deg(row_MEAN(angular_vec_errors)));
@@ -317,26 +317,26 @@ robot = load_robot();
 % disp(rad2deg(row_MAE(angular_vec_errors)));
 % disp(row_MAE(cartesian_norm_errors));
 % 
-% disp(rad2deg(row_STD(angular_vec_errors)));
-% disp(row_STD(cartesian_norm_errors));
+% %disp(rad2deg(row_STD(angular_vec_errors)));
+% %disp(row_STD(cartesian_norm_errors));
 % 
-% disp(rad2deg(row_MIN(angular_vec_errors)));
-% disp(row_MIN(cartesian_norm_errors));
+% %disp(rad2deg(row_MIN(angular_vec_errors)));
+% %disp(row_MIN(cartesian_norm_errors));
 % 
-% disp(rad2deg(row_MAX(angular_vec_errors)));
-% disp(row_MAX(cartesian_norm_errors));
+% %disp(rad2deg(row_MAX(angular_vec_errors)));
+% %disp(row_MAX(cartesian_norm_errors));
 % 
 % disp("95PCT:");
 % disp(rad2deg(row_PERCENTILE(abs(angular_vec_errors), 95)));
 % disp(row_PERCENTILE(abs(cartesian_norm_errors), 95));
 % 
-% disp(rad2deg(row_IQR(angular_vec_errors)));
-% disp(row_IQR(cartesian_norm_errors));
+% %disp(rad2deg(row_IQR(angular_vec_errors)));
+% %disp(row_IQR(cartesian_norm_errors));
 
 %%% Cumulative Stats
 data_dir_path = "../software/arm_ros2_ws/data/trajectory_tests/";
 
-starting_test = 56;
+starting_test = 1;
 
 metadata = jsondecode(fileread(data_dir_path + "metadata.json"));
 num_tests = metadata.logged_tests;
@@ -344,6 +344,9 @@ num_tests = metadata.logged_tests;
 all_joint_mean = zeros(3, num_tests);
 all_joint_mae = zeros(3, num_tests);
 all_joint_95pct = zeros(3, num_tests);
+
+all_cart_mae = zeros(1, num_tests);
+all_cart_95pct = zeros(1, num_tests);
 
 for test_i = starting_test : num_tests
 
@@ -354,13 +357,13 @@ for test_i = starting_test : num_tests
 
     planned_param_joint = arc_length_parameterization(planned_data);
     executed_param_joint = arc_length_parameterization(executed_data);
-    
+
     planned_param_cart = arc_length_parameterization(planned_data_cart);
     executed_param_cart = arc_length_parameterization(executed_data_cart);
-    
+
     angular_vec_errors = vector_errors_alp(executed_data, executed_param_joint, planned_data, planned_param_joint);
     cartesian_vec_errors = vector_errors_alp(executed_data_cart, executed_param_cart, planned_data_cart, planned_param_cart);
-    
+
     angular_norm_errors = norm_errors_alp(executed_data, executed_param_joint, planned_data, planned_param_joint);
     cartesian_norm_errors = norm_errors_alp(executed_data_cart, executed_param_cart, planned_data_cart, planned_param_cart);
 
@@ -369,22 +372,33 @@ for test_i = starting_test : num_tests
     joint_mae = rad2deg(row_MAE(angular_vec_errors));
     joint_95pct = rad2deg(row_PERCENTILE(abs(angular_vec_errors), 95));
 
+    cart_mae = row_MAE(cartesian_norm_errors);
+    cart_95pct = row_PERCENTILE(abs(cartesian_norm_errors), 95);
+
     all_joint_mean(:, test_i) = joint_mean(:);
     all_joint_mae(:, test_i) = joint_mae(:);
     all_joint_95pct(:, test_i) = joint_95pct(:);
+    all_cart_mae(:, test_i) = cart_mae(:);
+    all_cart_95pct(:, test_i) = cart_95pct(:);
 end
 
 %disp("Avg. MEAN: ")
 %disp(mean(all_joint_mean, 2));
 
-disp("Avg. MAE: ")
+disp("Avg. MAE Angles: ")
 disp(mean(all_joint_mae, 2));
 
-disp("Max MAE: ");
-disp(max(all_joint_mae,[],  2));
+%disp("Max MAE: ");
+%disp(max(all_joint_mae, [],  2));
 
-disp("Avg. 95%: ")
+disp("Avg. 95% Angles: ")
 disp(mean(all_joint_95pct, 2));
 
-disp("Max 95%: ");
-disp(max(all_joint_95pct, [], 2));
+%disp("Max 95%: ");
+%disp(max(all_joint_95pct, [], 2));
+
+disp("Avg. MAE Cartesian: ")
+disp(mean(all_cart_mae, 2));
+
+disp("Avg. 95% Cartesian: ")
+disp(mean(all_cart_95pct, 2));
