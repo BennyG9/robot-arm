@@ -1,6 +1,6 @@
 # Robotic Arm Project (Ongoing)
 
-STM32-based robotic arm project focused on embedded control systems and robotic system design. The long-term goal is a 4-5 DOF manipulator with ROS2 integration, computer vision, and AI-assisted task execution using an NVIDIA Jetson Nano. This project is a work in progress and is documented regularly...
+STM32-based robotic arm project focused on embedded control systems and robotic system design. The long-term goal is a 3 DOF manipulator with ROS2 integration, computer vision, and AI-assisted task execution using an NVIDIA Jetson Nano. This project is a work in progress and is documented regularly...
 <br><br>
 Here are some videos demonstrating the current progress:
 * [3-DOF Robotic Arm Calibration and Homing (7-22-2026)](https://youtu.be/QVaRYJWts_0)
@@ -11,13 +11,13 @@ Here are some videos demonstrating the current progress:
 
 Project Started: May 2026
 <br>
-Last Documentation Update: 9/8/2026
+Last Documentation Update: 12/18/2026
 
 ## Project Goals 
 
 * Design and build a Multi-DOF robotic arm
 * Implement real-time control system for precise mechanics
-* Enable AI functionality using computer vision on NVIDIA Jetson Nano
+* Enable AI functionality using embedded computer vision on NVIDIA Jetson Nano
 * Design custom PCB integrating power systems, embedded processing, and motor driving
 
 ## Status 
@@ -29,12 +29,13 @@ Last Documentation Update: 9/8/2026
 * ROS2 Jetson Nano software architecture
 * 3-DOF calibration and homing procedures
 * Jetson Nano - STM32 USB serial communication and ROS2 Teleoperation
-* 3-joint forward kinematics, inverse kinematics in MATLAB
-* Linear trajectory planning 
+* 3-joint forward kinematics, inverse kinematics, and linear trajectory planning in MATLAB
+* ROS2 controls integration, testing, and tuning on real robot
 
 ### In Progress
-* ROS2 kinematics integration
-* PID tuning for all joints
+* Non-linear trajectory planning and execution
+* Gripper design
+* Feedback-based trajectory execution 
 
 ### Planned
 * 3-DOF mechanics and control, ultimately expand to 4 or 5 DOF
