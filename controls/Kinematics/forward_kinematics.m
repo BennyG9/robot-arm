@@ -31,7 +31,7 @@ function T = forward_kinematics(q, robot)
 
     %elbow2 frame relative to elbow1
     T34 = [
-        rot_y(-pi/2)*rot_x(theta2) [0; 0; robot.l3];
+        rot_y(-pi/2)*rot_x(theta2) [0; 0; -robot.l3];
         0 0 0 1
     ];
 

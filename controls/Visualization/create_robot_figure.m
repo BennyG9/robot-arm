@@ -13,5 +13,6 @@ function fig = create_robot_figure()
     ylabel('Y');
     zlabel('Z');
     
-    view(45,15);
+    %view(45,15);
+    view(190, 5);
 end

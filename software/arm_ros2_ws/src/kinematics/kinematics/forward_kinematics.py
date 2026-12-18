@@ -45,7 +45,7 @@ def get_transformation_matrices(q, robot):
     # Elbow1 - elbow2 transform     roty(-pi/2) * rotx(theta2)
     T34 = np.array([[0, -math.sin(theta2), -math.cos(theta2), 0],
                     [0, math.cos(theta2), -math.sin(theta2), 0],
-                    [1, 0, 0, robot["elbow_joint_offset"]],
+                    [1, 0, 0, -robot["elbow_joint_offset"]],
                     [0, 0, 0, 1]])
 
     # Elbow2 - end effector transform
